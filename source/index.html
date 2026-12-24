@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Amber Wings</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+</head>
+<body data-screen="load" data-device="mouse">
+<canvas id="view" aria-label="Amber Wings"></canvas>
+<div id="hurt"></div>
+<div id="veil"></div>
+
+<div id="hud">
+  <div id="marks"></div>
+  <div id="lock" hidden><svg viewBox="0 0 60 60"><path d="M4 16V4h12M44 4h12v12M56 44v12H44M16 56H4V44"/></svg></div>
+  <div id="core" hidden><svg viewBox="0 0 80 80" class="dia"><path d="M40 4l36 36-36 36L4 40z"/></svg><svg viewBox="0 0 40 40" id="coreA"><path d="M20 3L36 35 20 27 4 35z"/></svg><b data-t="core"></b></div>
+  <div id="ret"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" class="o"/><circle cx="30" cy="30" r="24" id="ring"/><circle cx="30" cy="30" r="15" id="rollr"/><path d="M30 1v9M30 50v9M1 30h9M50 30h9"/><circle cx="30" cy="30" r="2.4" class="dot"/></svg></div>
+  <div id="wave"><span id="wlabel"></span><div id="pips"></div></div>
+  <div id="bossbar"><b id="bname"></b><i><u id="blag"></u><s id="bhp"></s></i><em><u id="bopen"></u></em></div>
+  <p id="warn" role="alert"></p>
+  <p id="msg" role="status"></p>
+  <div id="card"></div>
+  <div id="bars">
+    <div id="level"><b id="lvl"></b><span id="lvname"></span><small id="lvnext"></small><i id="lvpips"></i></div>
+    <div class="bar hp"><span data-t="health"></span><i><b id="hp"></b></i></div>
+    <div class="bar en"><span data-t="boost"></span><i><b id="en"></b></i></div>
+    <div class="bar br"><span data-t="breath"></span><i><b id="br"></b></i></div>
+  </div>
+  <div id="touch">
+    <div id="stickzone"><div id="stick"><i></i></div></div>
+    <button data-act="dodge" class="t dodge"><svg viewBox="0 0 24 24"><path d="M5 13a7 7 0 1 1 3 5.6M5 13l-3-3M5 13l3.4-2.6"/></svg><span data-t="dodge"></span></button>
+    <button data-act="boost" class="t boost"><svg viewBox="0 0 24 24"><path d="M5 13l7-7 7 7M5 19l7-7 7 7"/></svg><span data-t="boostBtn"></span></button>
+    <button data-act="ball" class="t ball"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.600 17.600L19 19M19 5l-1.400 1.400M6.400 17.600L5 19"/></svg><span data-t="ball"></span></button>
+    <button data-act="fire" class="t fire"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><span data-t="fire"></span></button>
+  </div>
+  <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+
+<main id="menu">
+  <section class="load"><h1>Amber Wings</h1><p id="loadmsg" data-t="loading"></p></section>
+  <section class="title">
+    <button id="lang2" class="alt"></button>
+    <h1>Amber Wings</h1><p data-t="tag"></p>
+    <p class="hint" data-t="grow"></p>
+    <div class="row modes"><div><button id="start" class="go" data-t="start"></button><small data-t="dStory"></small><small id="best1"></small></div><div><button id="survive" class="go blue" data-t="survive"></button><small data-t="dSurvive"></small><small id="best2"></small></div></div>
+    <div class="help"><div class="tabs"><button data-tab="mouse"></button><button data-tab="pad"></button><button data-tab="touch"></button></div><dl class="keys"></dl></div>
+  </section>
+  <section class="pause">
+    <h2 data-t="paused"></h2>
+    <div class="row"><button id="resume" class="go" data-t="resume"></button><button id="redo" class="alt" data-t="retryFight"></button><button id="restart" class="alt" data-t="restart"></button><button id="menu1" class="alt" data-t="menu"></button></div>
+    <div class="set">
+      <label><span data-t="music"></span><input id="music" type="range" min="0" max="1" step="0.05"></label>
+      <label><span data-t="sfx"></span><input id="sfx" type="range" min="0" max="1" step="0.05"></label>
+      <label><span data-t="quality"></span><select id="quality"><option value="auto" data-t="auto"></option><option value="high" data-t="high"></option><option value="medium" data-t="medium"></option><option value="low" data-t="low"></option></select></label>
+      <label><span data-t="lang"></span><select id="lang"><option value="pt">Português</option><option value="en">English</option></select></label>
+      <label><span data-t="invert"></span><input id="invert" type="checkbox"></label>
+      <button id="full" class="alt" data-t="full"></button>
+    </div>
+    <p id="qnote" class="note"></p>
+    <div class="help"><div class="tabs"><button data-tab="mouse"></button><button data-tab="pad"></button><button data-tab="touch"></button></div><dl class="keys"></dl></div>
+  </section>
+  <section class="end">
+    <div class="result"><div id="stamp"></div><div><h2 id="endtitle"></h2><p id="endsub"></p><p id="record"></p><p id="why"></p></div></div>
+    <dl id="score"></dl><ul id="splits"></ul>
+    <div class="row"><button id="again" class="go"></button><button id="menu2" class="alt" data-t="menu"></button></div>
+  </section>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
