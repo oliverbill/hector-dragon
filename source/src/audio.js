@@ -1,5 +1,6 @@
 // Audio: every sound and the score are synthesized here with the Web Audio API. No files.
 import { clamp } from './gfx.js';
+import { SHOUTS } from './voices.js';
 
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -43,6 +44,7 @@ export class Audio {
     const L = c.sampleRate * 2, nb = this.noiseBuf = c.createBuffer(1, L, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < L; i++) d[i] = Math.random() * 2 - 1;
     const IL = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, IL, c.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); let lp = 0; for (let i = 0; i < IL; i++) { const t = i / IL; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.4 * t); x[i] = lp * Math.pow(1 - t, 2.6); } }
     const conv = c.createConvolver(); conv.buffer = ir; this.hall = c.createGain(); this.hall.gain.value = 0.9; const wet = c.createGain(); wet.gain.value = 0.55; this.hall.connect(conv).connect(wet).connect(this.duck);
+    this.shouts = []; SHOUTS.forEach((s, i) => { const raw = atob(s), b = new Uint8Array(raw.length); for (let k = 0; k < raw.length; k++) b[k] = raw.charCodeAt(k); c.decodeAudioData(b.buffer, d => { this.shouts[i] = d; }, () => {}); });
     this.applyVolume(); this.buildLoops();
     this.timer = setInterval(() => this.schedule(), 40); c.resume?.();
   }
@@ -122,6 +124,13 @@ export class Audio {
   spit(pan = 0) { if (!this.ctx) return; this.mark('spit'); const t = this.t; this.tone(t, 0.3, { type: 'sawtooth', f0: 420, f1: 90, vol: 0.34, lp: 1400, pan }); this.noise(t, 0.28, { f0: 1100, f1: 350, vol: 0.5, pan }); }
   dodge() { if (!this.ctx) return; this.mark('dodge'); const t = this.t; this.noise(t, 0.5, { f0: 500, f1: 1900, q: 1.2, a: 0.05, vol: 0.6 }); this.noise(t + 0.2, 0.35, { f0: 1700, f1: 420, q: 1.2, a: 0.05, vol: 0.3 }); }
   boost() { if (!this.ctx) return; this.mark('boost'); const t = this.t; this.noise(t, 0.8, { type: 'lowpass', f0: 260, f1: 2000, a: 0.25, vol: 0.4 }); this.tone(t, 0.4, { f0: 70, f1: 38, vol: 0.4 }); }
+  // Both boys shout "Jujubinha!", one just after the other. The music dips so the word is heard.
+  jujubinha() {
+    if (!this.ctx || !this.shouts.length || this.t < (this.shoutT || 0)) return; this.mark('jujubinha'); const c = this.ctx, t = this.t + 0.16; this.shoutT = t + 0.8;
+    this.shouts.forEach((d, i) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = d; s.playbackRate.value = 0.97 + Math.random() * 0.07; g.gain.value = i ? 0.75 : 0.95; s.connect(g); this.out(g, this.sfx, i ? 0.3 : -0.3); g.connect(this.hall); s.start(t + i * 0.09); });
+    this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(0.5, t, 0.04); this.duck.gain.setTargetAtTime(1, t + 0.85, 0.2);
+  }
+  heal() { if (!this.ctx) return; this.mark('heal'); const t = this.t; [69, 74, 78, 81, 86].forEach((n, i) => this.tone(t + i * 0.07, 0.6, { type: 'sine', f0: hz(n + 12), vol: 0.16 })); this.noise(t, 0.9, { type: 'highpass', f0: 3000, f1: 7000, a: 0.3, vol: 0.12 }); }
   click() { if (!this.ctx) return; this.tone(this.t, 0.12, { type: 'triangle', f0: hz(74), f1: hz(81), vol: 0.14 }); }
 
   // ---- music ----

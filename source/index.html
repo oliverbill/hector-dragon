@@ -46,12 +46,14 @@
     <h1>Hector Dragon</h1><p data-t="tag"></p>
     <p class="hint" data-t="grow"></p>
     <div class="row modes"><div><button id="start" class="go" data-t="start"></button><small data-t="dStory"></small><small id="best1"></small></div><div><button id="survive" class="go blue" data-t="survive"></button><small data-t="dSurvive"></small><small id="best2"></small></div></div>
+    <div id="diffs" role="group" aria-label="Dificuldade"><span data-t="diff"></span><button data-diff="easy" data-t="easy"></button><button data-diff="normal" data-t="normal"></button><button data-diff="hard" data-t="hard"></button></div>
     <div class="help"><div class="tabs"><button data-tab="mouse"></button><button data-tab="pad"></button><button data-tab="touch"></button></div><dl class="keys"></dl></div>
   </section>
   <section class="pause">
     <h2 data-t="paused"></h2>
     <div class="row"><button id="resume" class="go" data-t="resume"></button><button id="redo" class="alt" data-t="retryFight"></button><button id="restart" class="alt" data-t="restart"></button><button id="menu1" class="alt" data-t="menu"></button></div>
     <div class="set">
+      <label><span data-t="diff"></span><select id="diff"><option value="easy" data-t="easy"></option><option value="normal" data-t="normal"></option><option value="hard" data-t="hard"></option></select></label>
       <label><span data-t="music"></span><input id="music" type="range" min="0" max="1" step="0.05"></label>
       <label><span data-t="sfx"></span><input id="sfx" type="range" min="0" max="1" step="0.05"></label>
       <label><span data-t="quality"></span><select id="quality"><option value="auto" data-t="auto"></option><option value="high" data-t="high"></option><option value="medium" data-t="medium"></option><option value="low" data-t="low"></option></select></label>

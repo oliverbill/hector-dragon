@@ -6,11 +6,11 @@ import { FX } from './effects.js';
 const BOLT_RANGE = 125, BREATH_RANGE = 88, FLAME = 165, BREATH_DPS = 70, CHARGE_TIME = 1.1, LOCK = 230;
 
 export class Combat {
-  constructor(flight, fx, audio, cam, level) { this.level = level; this.onHit = null; this.f = flight; this.fx = fx; this.audio = audio; this.cam = cam; this.shots = []; this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.mouth = new THREE.Vector3(); this.dir = new THREE.Vector3(); this.reset(); }
+  constructor(flight, fx, audio, cam, level) { this.harm = 1; this.tough = 1; this.level = level; this.onHit = null; this.f = flight; this.fx = fx; this.audio = audio; this.cam = cam; this.shots = []; this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.mouth = new THREE.Vector3(); this.dir = new THREE.Vector3(); this.reset(); }
   reset() { this.tire = 1; this.mercy = 0; this.grace = 0; this.hp = 100; this.heat = 100; this.burning = false; this.empty = false; this.charge = 0; this.charging = false; this.ballCd = 0; this.tap = 0; this.target = null; this.shots.length = 0; this.emit = 0; this.hurtT = 0; this.breathHit = 0; this.contact = new Map(); this.stats = { shots: 0, hits: 0, dodged: 0, taken: 0 }; }
 
   // Every point of damage goes through here, so every hit is confirmed on screen and by ear.
-  strike(e, dmg, kind) { const took = e.damage(dmg * this.level.now.power * this.tire * (1 + 0.15 * this.mercy)); if (took > 0) this.onHit?.(e, took, kind, !e.alive && !e.boss); return took; }
+  strike(e, dmg, kind) { const took = e.damage(dmg * this.level.now.power * this.tire * (1 + 0.15 * this.mercy) / this.tough); if (took > 0) this.onHit?.(e, took, kind, !e.alive && !e.boss); return took; }
 
   pickTarget(foes) { // nearest to the aim line, with a bonus for the current lock and a big one for an open core
     // a giant fills the sky: the head can swing far to the side to keep it in sight while circling
@@ -117,7 +117,7 @@ export class Combat {
   }
 
   hurt(d, side = 0) { if (this.hp <= 0 || this.grace > 0) return; this.grace = 0.6; // a moment of safety, so one volley cannot take everything
-    d *= 1 - 0.13 * this.mercy; this.hp = Math.max(0, this.hp - d); this.stats.taken += d; this.hurtT = 0.5; this.f.rig.flash = 0.9; this.f.rig.flinch(0.42, -side); this.cam.bump(0.55); this.audio.hurt(); this.onHurt?.(this.hp, d); }
+    d *= (1 - 0.13 * this.mercy) * this.harm; this.hp = Math.max(0, this.hp - d); this.stats.taken += d; this.hurtT = 0.5; this.f.rig.flash = 0.9; this.f.rig.flinch(0.42, -side); this.cam.bump(0.55); this.audio.hurt(); this.onHurt?.(this.hp, d); }
   heal(n) { this.hp = Math.min(100, this.hp + n); }
   pan(p) { this.v2.subVectors(p, this.f.pos).normalize(); return clamp(this.v2.dot(this.f.right), -1, 1) * 0.7; }
 }

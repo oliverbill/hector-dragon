@@ -91,4 +91,8 @@ h1 { font-size: clamp(40px, 8vw, 86px); } h2 { font-size: clamp(38px, 7vw, 68px)
 #msg, #card b, #card span, #wlabel, #bossbar > b { -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 #core #coreA { display: none; } #core.out .dia { display: none; } #core.out #coreA { display: block; width: 48px; margin: 0 auto; fill: #ffd84a; stroke: var(--ink); stroke-width: 3; animation: none; } #menu #why { font-size: 16px; } #why:empty { display: none; }
 @media (max-height: 460px) { [data-device=touch] #msg { left: 240px; right: 200px; font-size: 21px; } .modes small[data-t] { display: none; } }
+/* difficulty and healing clouds */
+#diffs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } #diffs span { font-weight: 700; margin-right: 6px; text-shadow: 0 1px 0 var(--ink), 0 0 6px var(--ink); } #diffs button { min-height: 44px; padding: 4px 18px; border: 2.5px solid #fff6dfa0; border-radius: 16px 5px 16px 5px; background: #3a141270; opacity: 1; } #diffs [aria-pressed=true] { background: var(--amber); border-color: var(--ink); color: var(--ink); text-shadow: none; }
+@media (max-height: 460px) { #diffs button { min-height: 38px; padding: 2px 14px; } }
+.medic { position: absolute; left: -20px; top: -20px; width: 40px; } .medic svg { display: block; } .medic circle { fill: #fff; stroke: var(--ink); stroke-width: 2.5; } .medic path { fill: #e01b24; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

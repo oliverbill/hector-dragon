@@ -27,6 +27,7 @@ const BONES = [
   ['lfR', 'torso', 0.6, -0.4, -1.2], ['lfL', 'torso', -0.6, -0.4, -1.2], ['lhR', 'torso', 0.5, -0.3, 1.6], ['lhL', 'torso', -0.5, -0.3, 1.6],
   ['rider', 'torso', 0, 1.1, -1.75], ['rhead', 'rider', 0, 2.25, -1.9],
   ['k1', 'torso', -0.27, 1.0, -2.2], ['kh1', 'k1', -0.27, 2.2, -2.36], ['k2', 'torso', 0.25, 1.0, -1.28], ['kh2', 'k2', 0.25, 2.2, -1.44],
+  ['ka1', 'k1', -0.484, 1.907, -2.301], ['ka2', 'k2', 0.464, 1.907, -1.381], // the arm each boy throws up to cheer
   ['s1', 'rider', 0, 2.05, -1.6], ['s2', 's1', 0, 2.05, -0.9], ['s3', 's2', 0, 2.05, -0.2], ['s4', 's3', 0, 2.05, 0.5],
 ];
 const BI = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
@@ -243,8 +244,8 @@ function rider(B, C, sg) {
 
 // The two heroes, drawn as cartoon children: dark hair and headphones in front, brown hair and a red mask behind.
 const KIDS = [
-  { body: 'k1', head: 'kh1', x: -0.27, z: -2.2, skin: '#d9a077', cheek: '#cf8566', hair: '#231a1c', shirt: '#f4f0e8', sleeve: '#b9cfdc', dots: '#4a4a55', pants: '#3f5f8c', shoes: '#c8372f', iris: '#3a2218', phones: true },
-  { body: 'k2', head: 'kh2', x: 0.25, z: -1.28, skin: '#e6b08a', cheek: '#db9273', hair: '#74502f', shirt: '#c3c6c9', sleeve: '#e6b08a', block: '#2f9a4c', pants: '#39404f', shoes: '#2f7fc0', iris: '#5a3a20', mask: '#e0303a' },
+  { body: 'k1', head: 'kh1', arm: 'ka1', up: -1, x: -0.27, z: -2.2, skin: '#d9a077', cheek: '#cf8566', hair: '#231a1c', shirt: '#f4f0e8', sleeve: '#b9cfdc', dots: '#4a4a55', pants: '#3f5f8c', shoes: '#c8372f', iris: '#3a2218', phones: true },
+  { body: 'k2', head: 'kh2', arm: 'ka2', up: 1, x: 0.25, z: -1.28, skin: '#e6b08a', cheek: '#db9273', hair: '#74502f', shirt: '#c3c6c9', sleeve: '#e6b08a', block: '#2f9a4c', pants: '#39404f', shoes: '#2f7fc0', iris: '#5a3a20', mask: '#e0303a' },
 ];
 function kids(B, C, sg) {
   const k = 1.26, x = V(1, 0, 0), z = V(0, 0, 1), FLAT = [K.EYE, 0, 0];
@@ -265,6 +266,7 @@ function kids(B, C, sg) {
     for (const s of [-1, 1]) {
       // the one in front holds the reins, the one behind holds on to his brother's waist
       const hand = p.phones ? [s * 0.13 + 0.18, 0.27, -0.66] : [s * 0.22 - 0.33, 0.3, -0.6], elbow = p.phones ? [s * 0.34 + 0.05, 0.42, -0.24] : [s * 0.36 - 0.1, 0.42, -0.27];
+      const w = s === p.up ? p.arm : p.body;
       B.tube([[s * 0.17, 0.72, -0.08, 0.095], [s * 0.27, 0.6, -0.12, 0.1], [s * 0.32, 0.5, -0.17, 0.094]], { seg: 8, rings: 5, ref: x, col: p.shirt, w });
       B.tube([[s * 0.3, 0.55, -0.15, 0.07], [...elbow, 0.068], [(elbow[0] + hand[0]) / 2, 0.33, (elbow[2] + hand[2]) / 2, 0.062], [...hand, 0.055]], { seg: 8, rings: 8, ref: x, col: p.sleeve, w });
       B.ball(hand, [0.066, 0.062, 0.075], { seg: 8, rings: 5, col: p.skin, w });
@@ -398,14 +400,16 @@ export class DragonRig {
       const p = par ? BONES[BI[par]] : [0, 0, 0, 0, 0]; bones[i].position.set(x - p[2], y - p[3], z - p[4]);
       if (par) bones[BI[par]].add(bones[i]); this.b[name] = bones[i];
     });
-    this.group.add(bones[0]); this.group.updateMatrixWorld(true);
+    this.restY = [this.b.k1.position.y, this.b.k2.position.y]; this.group.add(bones[0]); this.group.updateMatrixWorld(true);
     const sk = new THREE.Skeleton(bones);
     this.mat = material(C, false); this.matO = material(C, true); this.matO.uniforms.uFlash = this.mat.uniforms.uFlash;
     for (const m of [this.mat, this.matO]) {
       const s = new THREE.SkinnedMesh(geo, m); s.boundingSphere = new THREE.Sphere(V(0, 0, 0), 13); s.bind(sk, new THREE.Matrix4()); this.group.add(s);
     }
     this.phase = Math.random() * 6; this.amp = 0.5; this.sweep = 0; this.mouth = 0; this.flash = 0; this.bend = 0; this.lift = 0; this.lookX = 0; this.lookY = 0; this.t = Math.random() * 10; this.flinchSide = 1; this.hitT = this.hitA = this.struck = this.early = 0; this.lag = [0, 0, 0, 0, 0];
-    this.onBeat = null;
+    this.onBeat = null; this.cheerT = 0; this.cheerA = 0;
+    // How far each cheering arm turns: from its hold on the saddle to straight up and a little out.
+    this.arms = C.kids ? [['ka1', V(0.22, -0.45, -0.58), V(-0.32, 1, -0.05)], ['ka2', V(-0.28, -0.42, -0.52), V(0.32, 1, -0.05)]].map(([n, a, b]) => ({ b: this.b[n], q: new THREE.Quaternion().setFromUnitVectors(a.normalize(), b.normalize()), side: n === 'ka1' ? -1 : 1 })) : null;
   }
 
   // s: {rate, amp, sweep, turn, climb, mouth, lookX, lookY}
@@ -436,6 +440,11 @@ export class DragonRig {
     b.rider.rotation.set(-0.10 - this.sweep * 0.42 - Math.sin(this.phase) * A * 0.08, 0, this.early * 0.2); b.rhead.rotation.set(0.05 + this.sweep * 0.34, this.lookX * 0.5 + this.early * 0.25, 0);
     b.k1.rotation.copy(b.rider.rotation); b.kh1.rotation.copy(b.rhead.rotation); // the two heroes; the one behind follows a beat later
     b.k2.rotation.set(-0.08 - this.sweep * 0.42 - Math.sin(this.phase - 0.5) * A * 0.08, 0, this.lag[0] * 0.2); b.kh2.rotation.set(0.03 + this.sweep * 0.34, this.lookX * 0.4 + this.lag[1] * 0.3 + Math.sin(this.t * 0.7) * 0.12, Math.sin(this.t * 0.9) * 0.05);
+    if (this.arms) { // cheering: arms up with a wave, heads back, a bounce in the saddle
+      this.cheerT = Math.max(0, this.cheerT - dt); const c = this.cheerA = damp(this.cheerA, this.cheerT > 0 ? 1 : 0, this.cheerT > 0 ? 13 : 6, dt), hop = Math.abs(Math.sin(this.t * 9)) * c;
+      for (const a of this.arms) { a.b.quaternion.identity().slerp(a.q, c); a.b.rotateZ(Math.sin(this.t * 13 + a.side) * 0.22 * c); }
+      b.k1.position.y = this.restY[0] + hop * 0.10; b.k2.position.y = this.restY[1] + (c - hop) * 0.10; b.kh1.rotation.x += c * 0.22; b.kh2.rotation.x += c * 0.22; b.k1.rotation.x += c * 0.12; b.k2.rotation.x += c * 0.12;
+    }
     for (let i = 1; i <= 4; i++) b['s' + i].rotation.set((i === 1 ? 0.12 : 0) + Math.sin(this.t * 7.5 - i * 1.25) * (0.10 + 0.05 * i), Math.sin(this.t * 5.3 - i * 1.1) * 0.16 - this.lag[i] * 0.12, 0);
     // Struck: head thrown back, wings buckle. The strength is eased, so a second hit never snaps the pose.
     this.hitT = Math.max(0, this.hitT - dt); this.struck = damp(this.struck, this.hitT > 0 ? this.hitA : 0, this.hitT > 0 ? 24 : 9, dt); const k = this.struck;
@@ -443,6 +452,7 @@ export class DragonRig {
     if (k > 0.01) { b.head.rotation.x += k * 0.55; b.head.rotation.y += k * 0.5 * this.flinchSide; b.n2.rotation.y += k * 0.25 * this.flinchSide; b.n3.rotation.x += k * 0.3; b.jaw.rotation.x -= k * 0.45; b.wR1.rotation.z += k * 0.5; b.wL1.rotation.z -= k * 0.5; }
     this.flash = Math.max(0, this.flash - dt * 6); this.mat.uniforms.uFlash.value = this.flash;
   }
+  cheer(t = 1.7) { this.cheerT = t; }
   flinch(a, side) { if (this.hitT > 0 && a < this.hitA) return; if (this.hitT <= 0) this.flinchSide = side || (Math.random() < 0.5 ? -1 : 1); this.hitA = a; this.hitT = 0.16; }
   mouthPos(out) { return this.b.head.localToWorld(out.set(0, -0.15, -2.35)); }
   tip(out, s) { return this.b[s > 0 ? 'wR3' : 'wL3'].localToWorld(out.set(s * 3.2, 0, 1.2)); }
