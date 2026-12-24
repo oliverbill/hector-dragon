@@ -1,6 +1,6 @@
 # Hector Dragon
 
-Jogo de ação em 3D montado num dragão (título no jogo: **Amber Wings**). Modo história, com ondas de cavaleiros e dois chefes, e modo sobrevivência. Teclado e rato, comando ou toque; português e inglês.
+Jogo de ação em 3D montado num dragão. Modo história, com ondas de cavaleiros e dois chefes, e modo sobrevivência. Teclado e rato, comando ou toque; português e inglês.
 
 - `index.html` — o jogo completo num só ficheiro; abre com duplo-clique, sem internet
 - `source/` — código legível, um módulo por sistema

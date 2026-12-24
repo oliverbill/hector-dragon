@@ -1,4 +1,4 @@
-AMBER WINGS: play offline in a web browser
+HECTOR DRAGON: play offline in a web browser
 ==========================================
 
 WINDOWS, MAC, LINUX
@@ -31,7 +31,7 @@ Touch: left thumb steers, buttons on the right.
 The "source" folder holds the readable code, one module per system.
 
 
-AMBER WINGS: jogar sem internet no navegador
+HECTOR DRAGON: jogar sem internet no navegador
 ============================================
 
 WINDOWS, MAC, LINUX

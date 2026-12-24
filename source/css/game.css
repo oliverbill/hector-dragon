@@ -8,7 +8,7 @@ body { background: linear-gradient(#2462a9, #448bbe 55%, #a6d3d8); color: var(--
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 [hidden] { display: none !important; }
 h1, h2 { font-family: 'Kaisei Decol', Georgia, serif; font-weight: 700; line-height: 1; margin: 0; text-wrap: balance; text-shadow: 0 3px 0 #3a1412, 0 0 24px #3a141266; }
-h1 { font-size: clamp(46px, 10vw, 104px); } h2 { font-size: clamp(38px, 7vw, 68px); }
+h1 { font-size: clamp(40px, 8vw, 86px); } h2 { font-size: clamp(38px, 7vw, 68px); }
 
 /* menus */
 #menu { position: fixed; inset: 0; pointer-events: none; }

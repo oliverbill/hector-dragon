@@ -1,4 +1,4 @@
-// Dragon: one skinned mesh (dragon + rider) built from code, its toon material, and its animation.
+// Dragon: one skinned mesh (dragon + riders) built from code, its toon material, and its animation.
 import * as THREE from 'three';
 import { shared, clamp, lerp, smooth, damp, GLSL_COMMON } from './gfx.js';
 
@@ -6,7 +6,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export const HERO = {
   body: '#a92a22', dark: '#651519', belly: '#dfc588', bellyB: '#b48b4a', horn: '#e6cc92', hornB: '#5b3a2a', claw: '#3a2622', tooth: '#fff3d6', maw: '#3d0c14', tongue: '#a63a48',
-  mem: '#f7b95f', memB: '#d9843f', glow: '#ffe27c', eye: '#ffd83e',
+  mem: '#f7b95f', memB: '#d9843f', glow: '#ffe27c', eye: '#ffd83e', kids: true,
   skin: '#f2c9a4', hair: '#2a2024', cap: '#7a4a2c', lens: '#9fd6ea', jacket: '#8c3324', collar: '#f3e4c4', pants: '#3f5a68', boots: '#4a2f22', scarf: '#d0332f', saddle: '#6b3f27',
 };
 export const DARK = {
@@ -26,6 +26,7 @@ const BONES = [
   ['wL1', 'torso', -0.6, 0.75, -1.0], ['wL2', 'wL1', -4.0, 1.1, -1.9], ['wL3', 'wL2', -6.6, 1.05, -0.7],
   ['lfR', 'torso', 0.6, -0.4, -1.2], ['lfL', 'torso', -0.6, -0.4, -1.2], ['lhR', 'torso', 0.5, -0.3, 1.6], ['lhL', 'torso', -0.5, -0.3, 1.6],
   ['rider', 'torso', 0, 1.1, -1.75], ['rhead', 'rider', 0, 2.25, -1.9],
+  ['k1', 'torso', -0.27, 1.0, -2.2], ['kh1', 'k1', -0.27, 2.2, -2.36], ['k2', 'torso', 0.25, 1.0, -1.28], ['kh2', 'k2', 0.25, 2.2, -1.44],
   ['s1', 'rider', 0, 2.05, -1.6], ['s2', 's1', 0, 2.05, -0.9], ['s3', 's2', 0, 2.05, -0.2], ['s4', 's3', 0, 2.05, 0.5],
 ];
 const BI = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
@@ -150,7 +151,7 @@ export function buildDragonGeometry(C, hi = true) {
     claws(s * 0.82, -1.62, 3.0, 'lh' + L);
   }
   for (const s of [-1, 1]) wing(B, C, s, sg);
-  rider(B, C, sg);
+  if (C.kids) kids(B, C, sg); else rider(B, C, sg);
   return B.build();
 }
 
@@ -238,6 +239,78 @@ function rider(B, C, sg) {
     const zz = -1.62 + v * (s > 0 ? 2.9 : 2.3), i = clamp((zz + 1.6) / 0.7, 0, 3), a = Math.min(2, Math.floor(i)), t = i - a, wd = 0.13 + 0.05 * v;
     return { p: V(s * (0.07 + v * 0.16) + (u - 0.5) * wd * 0.7, 2.18 + (u - 0.5) * wd * 1.4 + s * v * 0.14, zz), col: C.scarf, m: [K.CLOTH, u, v], w: [[names[a], 1 - t], [names[a + 1], t + 0.001]] };
   }, { outline: 0 });
+}
+
+// The two heroes, drawn as cartoon children: dark hair and headphones in front, brown hair and a red mask behind.
+const KIDS = [
+  { body: 'k1', head: 'kh1', x: -0.27, z: -2.2, skin: '#d9a077', cheek: '#cf8566', hair: '#231a1c', shirt: '#f4f0e8', sleeve: '#b9cfdc', dots: '#4a4a55', pants: '#3f5f8c', shoes: '#c8372f', iris: '#3a2218', phones: true },
+  { body: 'k2', head: 'kh2', x: 0.25, z: -1.28, skin: '#e6b08a', cheek: '#db9273', hair: '#74502f', shirt: '#c3c6c9', sleeve: '#e6b08a', block: '#2f9a4c', pants: '#39404f', shoes: '#2f7fc0', iris: '#5a3a20', mask: '#e0303a' },
+];
+function kids(B, C, sg) {
+  const k = 1.26, x = V(1, 0, 0), z = V(0, 0, 1), FLAT = [K.EYE, 0, 0];
+  B.ball([0, 0.97, -1.72], [0.52, 0.17, 1.15], { seg: 12, rings: 6, col: C.saddle, w: 'torso' });
+  for (const p of KIDS) {
+    // local space: seat at the origin, facing -z. They sit a little to either side, so both show from behind.
+    B.xf = new THREE.Matrix4().makeTranslation(p.x, 1.0, p.z).multiply(new THREE.Matrix4().makeScale(k, k, k));
+    const w = p.body, h = p.head;
+    B.tube([[0, 0, 0.06, 0.2, 0.17], [0, 0.2, 0.04, 0.22, 0.17], [0, 0.5, -0.03, 0.225, 0.16], [0, 0.74, -0.1, 0.2, 0.13], [0, 0.86, -0.12, 0.09, 0.085]], { seg: sg(14), rings: 10, ref: z, col: t => t < 0.16 ? p.pants : p.shirt, w });
+    B.tube([[0, 0.8, -0.12, 0.085], [0, 0.98, -0.14, 0.08]], { seg: 8, rings: 3, ref: x, col: p.skin, w });
+    if (p.dots) for (let j = 0; j < 4; j++) for (let i = 0; i < 9; i++) {
+      const a = (i + (j % 2) * 0.5) / 9 * Math.PI * 2, y = 0.22 + j * 0.13; B.ball([Math.cos(a) * 0.226, y, 0.04 - Math.max(0, y - 0.2) * 0.22 + Math.sin(a) * 0.17], [0.014, 0.014, 0.014], { seg: 5, rings: 3, col: p.dots, m: FLAT, w, outline: 0 });
+    }
+    if (p.block) { // the green block on the shirt, seen from a corner
+      const f = (q, col) => B.grid(3, 3, (u, v) => { const X = q[0][0] * (1 - u) * (1 - v) + q[1][0] * u * (1 - v) + q[2][0] * u * v + q[3][0] * (1 - u) * v, Y = q[0][1] * (1 - u) * (1 - v) + q[1][1] * u * (1 - v) + q[2][1] * u * v + q[3][1] * (1 - u) * v; return { p: V(X, 0.42 + Y, 0.02 - (Y + 0.1) * 0.2 - 0.178 * Math.sqrt(1 - (X / 0.225) ** 2)), c: V(0, 0.42, 0.1), col, m: FLAT, w }; }, { outline: 0 });
+      f([[0, 0.11], [0.12, 0.06], [0, 0.005], [-0.12, 0.06]], '#5cc45f'); f([[-0.12, 0.06], [0, 0.005], [0, -0.12], [-0.12, -0.06]], p.block); f([[0, 0.005], [0.12, 0.06], [0.12, -0.06], [0, -0.12]], '#1f6b38');
+    }
+    for (const s of [-1, 1]) {
+      // the one in front holds the reins, the one behind holds on to his brother's waist
+      const hand = p.phones ? [s * 0.13 + 0.18, 0.27, -0.66] : [s * 0.22 - 0.33, 0.3, -0.6], elbow = p.phones ? [s * 0.34 + 0.05, 0.42, -0.24] : [s * 0.36 - 0.1, 0.42, -0.27];
+      B.tube([[s * 0.17, 0.72, -0.08, 0.095], [s * 0.27, 0.6, -0.12, 0.1], [s * 0.32, 0.5, -0.17, 0.094]], { seg: 8, rings: 5, ref: x, col: p.shirt, w });
+      B.tube([[s * 0.3, 0.55, -0.15, 0.07], [...elbow, 0.068], [(elbow[0] + hand[0]) / 2, 0.33, (elbow[2] + hand[2]) / 2, 0.062], [...hand, 0.055]], { seg: 8, rings: 8, ref: x, col: p.sleeve, w });
+      B.ball(hand, [0.066, 0.062, 0.075], { seg: 8, rings: 5, col: p.skin, w });
+      B.tube([[s * 0.1, 0.06, 0.04, 0.14], [s * 0.4, 0.04, -0.2, 0.125], [s * 0.56, -0.16, -0.14, 0.1], [s * 0.61, -0.36, 0, 0.082]], { seg: 8, rings: 9, ref: z, col: p.pants, w: 'torso' });
+      B.tube([[s * 0.61, -0.34, 0.05, 0.095], [s * 0.62, -0.44, -0.02, 0.1], [s * 0.63, -0.47, -0.19, 0.075]], { seg: 8, rings: 6, ref: x, col: p.shoes, w: 'torso' });
+    }
+    // head, a little large so the faces read from afar
+    const hy = 1.16, hz = -0.16;
+    B.ball([0, hy, hz], [0.235, 0.25, 0.235], { seg: sg(18), rings: sg(14), col: p.skin, w: h });
+    B.ball([0, hy - 0.045, hz - 0.238], [0.03, 0.026, 0.032], { seg: 8, rings: 5, col: p.cheek, w: h, outline: 0 });
+    for (const s of [-1, 1]) {
+      B.ball([s * 0.235, hy - 0.02, hz + 0.01], [0.035, 0.06, 0.045], { seg: 8, rings: 5, col: p.skin, w: h });
+      B.ball([s * 0.088, hy + 0.01, hz - 0.205], [0.047, 0.05, 0.026], { seg: 10, rings: 6, col: '#fffaf0', m: FLAT, w: h, outline: 0 });
+      B.ball([s * 0.085, hy + 0.008, hz - 0.222], [0.031, 0.036, 0.018], { seg: 10, rings: 6, col: p.iris, m: FLAT, w: h, outline: 0 });
+      B.ball([s * 0.085 + 0.01, hy + 0.022, hz - 0.237], [0.009, 0.01, 0.007], { seg: 6, rings: 4, col: '#ffffff', m: FLAT, w: h, outline: 0 });
+      B.tube([[s * 0.04, hy + 0.078, hz - 0.225, 0.011], [s * 0.09, hy + 0.092, hz - 0.213, 0.014], [s * 0.142, hy + 0.078, hz - 0.186, 0.008]], { seg: 5, rings: 5, col: p.hair, m: () => FLAT, w: h, outline: 0 });
+    }
+    // smile
+    B.tube([[-0.075, hy - 0.098, hz - 0.206, 0.008], [-0.035, hy - 0.124, hz - 0.211, 0.017], [0.035, hy - 0.124, hz - 0.211, 0.017], [0.075, hy - 0.098, hz - 0.206, 0.008]], { seg: 6, rings: 8, col: '#8e2f35', m: () => FLAT, w: h, outline: 0 });
+    B.ball([0, hy - 0.113, hz - 0.222], [0.036, 0.009, 0.012], { seg: 8, rings: 4, col: '#fffaf0', m: FLAT, w: h, outline: 0 });
+    // hair: a cap that leaves the face free, a fringe, and loose tufts
+    B.ball([0, hy + 0.055, hz + 0.045], [0.255, 0.245, 0.235], { seg: sg(18), rings: sg(12), col: p.hair, w: h });
+    for (let i = 0; i < 7; i++) {
+      const a = (i - 3) / 3, X = a * 0.185, d = Math.sqrt(1 - a * a * 0.62);
+      B.tube([[X * 0.8, hy + 0.25, hz - 0.08 * d, 0.06], [X * 1.05, hy + 0.205, hz - 0.185 * d, 0.055], [X * 1.12 + 0.02, hy + (i % 2 ? 0.115 : 0.135), hz - 0.232 * d, 0.012]], { seg: 6, rings: 5, ref: x, col: p.hair, w: h, outline: 0.5 });
+    }
+    for (const [a, l] of p.phones ? [[0.4, 0.05], [1.6, 0.06], [2.7, 0.05]] : [[0.2, 0.09], [0.9, 0.12], [1.6, 0.1], [2.3, 0.12], [2.9, 0.09]])
+      B.tube([[Math.cos(a) * 0.15, hy + 0.22, hz + 0.08 + Math.sin(a) * 0.09, 0.06], [Math.cos(a) * 0.2, hy + 0.27, hz + 0.14 + Math.sin(a) * 0.1, 0.04], [Math.cos(a) * 0.23, hy + 0.25 + l, hz + 0.2 + Math.sin(a) * 0.12, 0.006]], { seg: 6, rings: 5, ref: x, col: p.hair, w: h, outline: 0.6 });
+    if (p.phones) {
+      const arc = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; arc.push([Math.cos(a) * 0.285, hy + 0.03 + Math.sin(a) * 0.295, hz + 0.02, 0.024, 0.036]); }
+      B.tube(arc, { seg: 8, rings: 18, ref: z, col: '#24252b', w: h });
+      for (const s of [-1, 1]) { B.ball([s * 0.272, hy - 0.01, hz + 0.01], [0.058, 0.1, 0.09], { seg: 12, rings: 8, col: '#24252b', w: h }); B.ball([s * 0.318, hy - 0.01, hz + 0.01], [0.02, 0.055, 0.05], { seg: 10, rings: 6, col: '#6d7480', w: h, outline: 0 }); }
+      B.tube([[0.28, hy - 0.08, hz - 0.03, 0.012], [0.24, hy - 0.16, hz - 0.15, 0.011], [0.13, hy - 0.17, hz - 0.235, 0.011]], { seg: 5, rings: 7, col: '#24252b', w: h, outline: 0.4 });
+      B.ball([0.115, hy - 0.168, hz - 0.24], [0.026, 0.021, 0.021], { seg: 7, rings: 5, col: '#24252b', w: h, outline: 0.4 });
+    }
+    if (p.mask) {
+      const my = hy + 0.185, ring = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2; ring.push([Math.cos(a) * 0.262, my - 0.02 - Math.sin(a) * 0.02, hz + 0.03 + Math.sin(a) * 0.255, 0.014, 0.026]); }
+      B.tube(ring, { seg: 6, rings: 24, col: '#2a2c33', w: h, outline: 0.5 });
+      for (const s of [-1, 1]) {
+        B.ball([s * 0.095, my, hz - 0.215], [0.098, 0.075, 0.05], { seg: 12, rings: 7, col: p.mask, w: h, outline: 0.8 });
+        B.ball([s * 0.097, my + 0.002, hz - 0.243], [0.07, 0.05, 0.034], { seg: 12, rings: 6, col: '#bfe4f2', m: FLAT, w: h, outline: 0 });
+      }
+      B.ball([0, my, hz - 0.225], [0.04, 0.03, 0.04], { seg: 8, rings: 5, col: p.mask, w: h, outline: 0 });
+    }
+    B.xf = null;
+  }
 }
 
 export { head as buildHead };
@@ -361,6 +434,8 @@ export class DragonRig {
     b.jaw.rotation.x = -0.10 - this.mouth * 0.62;
     for (let i = 1; i <= 5; i++) { const g = this.lag[i - 1]; b['t' + i].rotation.set(Math.sin(this.phase - 0.7 * i) * A * 0.10 - this.lift * 0.05, -g * 0.12 + (this.early - g) * 0.13 + Math.sin(this.t * 1.7 - i * 0.7) * 0.06, 0); } // swings wide, then follows
     b.rider.rotation.set(-0.10 - this.sweep * 0.42 - Math.sin(this.phase) * A * 0.08, 0, this.early * 0.2); b.rhead.rotation.set(0.05 + this.sweep * 0.34, this.lookX * 0.5 + this.early * 0.25, 0);
+    b.k1.rotation.copy(b.rider.rotation); b.kh1.rotation.copy(b.rhead.rotation); // the two heroes; the one behind follows a beat later
+    b.k2.rotation.set(-0.08 - this.sweep * 0.42 - Math.sin(this.phase - 0.5) * A * 0.08, 0, this.lag[0] * 0.2); b.kh2.rotation.set(0.03 + this.sweep * 0.34, this.lookX * 0.4 + this.lag[1] * 0.3 + Math.sin(this.t * 0.7) * 0.12, Math.sin(this.t * 0.9) * 0.05);
     for (let i = 1; i <= 4; i++) b['s' + i].rotation.set((i === 1 ? 0.12 : 0) + Math.sin(this.t * 7.5 - i * 1.25) * (0.10 + 0.05 * i), Math.sin(this.t * 5.3 - i * 1.1) * 0.16 - this.lag[i] * 0.12, 0);
     // Struck: head thrown back, wings buckle. The strength is eased, so a second hit never snaps the pose.
     this.hitT = Math.max(0, this.hitT - dt); this.struck = damp(this.struck, this.hitT > 0 ? this.hitA : 0, this.hitT > 0 ? 24 : 9, dt); const k = this.struck;
